@@ -481,6 +481,135 @@ void main() {
     expect(calls[1].body, isNull);
   });
 
+  test('crea un paquete sin tracking y envía la nota del cliente', () async {
+    final calls = <({String method, String url, String? body})>[];
+    final client = clientWith((request) async {
+      calls.add((
+        method: request.method,
+        url: request.url.path,
+        body: request.body.isEmpty ? null : request.body,
+      ));
+      return jsonResponse({'id': 'pkg_1'});
+    });
+
+    const invoice = {
+      'name': 'factura.pdf',
+      'url': 'https://files.example/factura.pdf',
+      'type': 'application/pdf',
+    };
+
+    await client.packages.create(
+      PackageCreate(
+        registrationDate: '2026-10-27T00:00:00.000Z',
+        itemStatusId: 'st_1',
+        locationId: 'loc_1',
+        clientComments: 'Dejar en recepción',
+        clientFilesUrl: [
+          PackageFile(
+            name: 'factura.pdf',
+            url: 'https://files.example/factura.pdf',
+            type: 'application/pdf',
+          ),
+        ],
+        storeItemIds: ['11111111-1111-4111-8111-111111111111'],
+        customParameters: {'fragile': true, 'color': 'azul'},
+        receiptCreationPending: true,
+      ),
+    );
+    await client.packages.update(
+      'pkg_1',
+      PackageWrite(
+        clientComments: 'Ya revisado',
+        receiptCreationPending: false,
+      ),
+    );
+    await client.receipts.create(
+      ReceiptCreate(
+        registrationDate: '2026-10-27T00:00:00.000Z',
+        locationId: 'loc_1',
+        itemStatusId: 'st_1',
+        clientComments: 'Nota del recibo',
+        packages: [
+          ReceiptPackageLine(
+            trackingNumber: '1Z111',
+            clientComments: 'Nota de la pieza',
+            clientFilesUrl: [
+              PackageFile(
+                name: 'factura.pdf',
+                url: 'https://files.example/factura.pdf',
+                type: 'application/pdf',
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+    await client.receipts.update(
+      'pkg_1',
+      ReceiptUpdate(
+        clientComments: 'Nota nueva',
+        packages: [
+          ReceiptPackagePatch(
+            id: 'pkg_2',
+            clientComments: 'Pieza revisada',
+            clientFilesUrl: [
+              PackageFile(
+                name: 'factura.pdf',
+                url: 'https://files.example/factura.pdf',
+                type: 'application/pdf',
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+
+    expect(calls.map((call) => '${call.method} ${call.url}').toList(), [
+      'POST /org-api/v1/packages',
+      'PATCH /org-api/v1/packages/pkg_1',
+      'POST /org-api/v1/receipts',
+      'PATCH /org-api/v1/receipts/pkg_1',
+    ]);
+    expect(jsonDecode(calls[0].body!), {
+      'registrationDate': '2026-10-27T00:00:00.000Z',
+      'itemStatusId': 'st_1',
+      'locationId': 'loc_1',
+      'clientComments': 'Dejar en recepción',
+      'receiptCreationPending': true,
+      'clientFilesUrl': [invoice],
+      'storeItemIds': ['11111111-1111-4111-8111-111111111111'],
+      'customParameters': {'fragile': true, 'color': 'azul'},
+    });
+    expect(jsonDecode(calls[0].body!), isNot(contains('trackingNumber')));
+    expect(jsonDecode(calls[1].body!), {
+      'clientComments': 'Ya revisado',
+      'receiptCreationPending': false,
+    });
+    expect(jsonDecode(calls[2].body!), {
+      'registrationDate': '2026-10-27T00:00:00.000Z',
+      'locationId': 'loc_1',
+      'itemStatusId': 'st_1',
+      'clientComments': 'Nota del recibo',
+      'packages': [
+        {
+          'trackingNumber': '1Z111',
+          'clientComments': 'Nota de la pieza',
+          'clientFilesUrl': [invoice],
+        },
+      ],
+    });
+    expect(jsonDecode(calls[3].body!), {
+      'clientComments': 'Nota nueva',
+      'packages': [
+        {
+          'id': 'pkg_2',
+          'clientComments': 'Pieza revisada',
+          'clientFilesUrl': [invoice],
+        },
+      ],
+    });
+  });
+
   test('lista estados, sucursales y bodegas', () async {
     final paths = <String>[];
     final client = clientWith((request) async {

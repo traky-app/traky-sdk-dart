@@ -772,8 +772,8 @@ final class MisiilPackageExport extends PackageExport {
 
 /// Campos de `packages.create` y `packages.update`.
 ///
-/// En el alta hacen falta `registrationDate`, `trackingNumber`, `itemStatusId`
-/// y `locationId`.
+/// En el alta hacen falta `registrationDate`, `itemStatusId` y `locationId`.
+/// `trackingNumber` es opcional: si no se envía, el API lo genera.
 class PackageWrite {
   const PackageWrite({
     this.registrationDate,
@@ -803,13 +803,20 @@ class PackageWrite {
     this.shipperShippingAddressId,
     this.comments,
     this.warehouseComments,
+    this.clientComments,
     this.isConsolidated,
     this.isGrouped,
+    this.receiptCreationPending,
     this.warehouseFileUrl,
+    this.clientFilesUrl,
+    this.storeItemIds,
+    this.customParameters,
     this.propagatePartiesToReceiptSiblings,
   });
 
   final String? registrationDate;
+
+  /// Si se omite en el alta, el API lo genera.
   final String? trackingNumber;
 
   /// Recibo de proveedor (`WHR…`). El paquete no consume la secuencia WR.
@@ -846,9 +853,25 @@ class PackageWrite {
 
   /// Nota de bodega.
   final String? warehouseComments;
+
+  /// Nota del cliente sobre su envío.
+  final String? clientComments;
   final bool? isConsolidated;
   final bool? isGrouped;
+
+  /// Recibo de bodega aún no confirmado.
+  /// true al escanear; false al confirmar.
+  final bool? receiptCreationPending;
   final List<PackageFile>? warehouseFileUrl;
+
+  /// Documentos subidos por el cliente.
+  final List<PackageFile>? clientFilesUrl;
+
+  /// Ids de artículos de tienda ligados al paquete.
+  final List<String>? storeItemIds;
+
+  /// Valores de los campos configurados en Paquetes.
+  final Map<String, Object>? customParameters;
 
   /// En un update, copia remitente y destinatario al resto del recibo.
   final bool? propagatePartiesToReceiptSiblings;
@@ -887,25 +910,32 @@ class PackageWrite {
           'shipperShippingAddressId': shipperShippingAddressId,
         if (comments != null) 'comments': comments,
         if (warehouseComments != null) 'warehouseComments': warehouseComments,
+        if (clientComments != null) 'clientComments': clientComments,
         if (isConsolidated != null) 'isConsolidated': isConsolidated,
         if (isGrouped != null) 'isGrouped': isGrouped,
+        if (receiptCreationPending != null)
+          'receiptCreationPending': receiptCreationPending,
         if (warehouseFileUrl != null)
           'warehouseFileUrl': [
             for (final file in warehouseFileUrl!) file.toJson()
           ],
+        if (clientFilesUrl != null)
+          'clientFilesUrl': [for (final file in clientFilesUrl!) file.toJson()],
+        if (storeItemIds != null) 'storeItemIds': storeItemIds,
+        if (customParameters != null) 'customParameters': customParameters,
         if (propagatePartiesToReceiptSiblings != null)
           'propagatePartiesToReceiptSiblings':
               propagatePartiesToReceiptSiblings,
       });
 }
 
-/// Cuerpo de `packages.create`.
+/// Cuerpo de `packages.create`. El tracking es opcional.
 final class PackageCreate extends PackageWrite {
-  // Los cuatro campos del alta son `String`, no el `String?` del padre.
+  // Los tres campos del alta son `String`, no el `String?` del padre.
   // ignore: use_super_parameters
   const PackageCreate({
     required String registrationDate,
-    required String trackingNumber,
+    String? trackingNumber,
     required String itemStatusId,
     required String locationId,
     String? externalReceiptCode,
@@ -931,9 +961,14 @@ final class PackageCreate extends PackageWrite {
     String? shipperShippingAddressId,
     String? comments,
     String? warehouseComments,
+    String? clientComments,
     bool? isConsolidated,
     bool? isGrouped,
+    bool? receiptCreationPending,
     List<PackageFile>? warehouseFileUrl,
+    List<PackageFile>? clientFilesUrl,
+    List<String>? storeItemIds,
+    Map<String, Object>? customParameters,
     bool? propagatePartiesToReceiptSiblings,
   }) : super(
           registrationDate: registrationDate,
@@ -963,9 +998,14 @@ final class PackageCreate extends PackageWrite {
           shipperShippingAddressId: shipperShippingAddressId,
           comments: comments,
           warehouseComments: warehouseComments,
+          clientComments: clientComments,
           isConsolidated: isConsolidated,
           isGrouped: isGrouped,
+          receiptCreationPending: receiptCreationPending,
           warehouseFileUrl: warehouseFileUrl,
+          clientFilesUrl: clientFilesUrl,
+          storeItemIds: storeItemIds,
+          customParameters: customParameters,
           propagatePartiesToReceiptSiblings: propagatePartiesToReceiptSiblings,
         );
 }
@@ -983,12 +1023,14 @@ final class ReceiptPackageLine {
     this.pieces,
     this.comments,
     this.warehouseComments,
+    this.clientComments,
     this.customerId,
     this.shipperId,
     this.customerShippingAddressId,
     this.shipperShippingAddressId,
     this.packagePieces,
     this.warehouseFileUrl,
+    this.clientFilesUrl,
   });
 
   final String trackingNumber;
@@ -1001,12 +1043,18 @@ final class ReceiptPackageLine {
   final int? pieces;
   final String? comments;
   final String? warehouseComments;
+
+  /// Nota del cliente sobre su envío.
+  final String? clientComments;
   final String? customerId;
   final String? shipperId;
   final String? customerShippingAddressId;
   final String? shipperShippingAddressId;
   final List<PackagePiece>? packagePieces;
   final List<PackageFile>? warehouseFileUrl;
+
+  /// Documentos subidos por el cliente.
+  final List<PackageFile>? clientFilesUrl;
 
   Map<String, Object?> toJson() => compact({
         'trackingNumber': trackingNumber,
@@ -1020,6 +1068,7 @@ final class ReceiptPackageLine {
         if (pieces != null) 'pieces': pieces,
         if (comments != null) 'comments': comments,
         if (warehouseComments != null) 'warehouseComments': warehouseComments,
+        if (clientComments != null) 'clientComments': clientComments,
         if (customerId != null) 'customerId': customerId,
         if (shipperId != null) 'shipperId': shipperId,
         if (customerShippingAddressId != null)
@@ -1032,6 +1081,8 @@ final class ReceiptPackageLine {
           'warehouseFileUrl': [
             for (final file in warehouseFileUrl!) file.toJson()
           ],
+        if (clientFilesUrl != null)
+          'clientFilesUrl': [for (final file in clientFilesUrl!) file.toJson()],
       });
 }
 
@@ -1049,12 +1100,14 @@ final class ReceiptPackagePatch {
     this.pieces,
     this.comments,
     this.warehouseComments,
+    this.clientComments,
     this.customerId,
     this.shipperId,
     this.customerShippingAddressId,
     this.shipperShippingAddressId,
     this.packagePieces,
     this.warehouseFileUrl,
+    this.clientFilesUrl,
   });
 
   final String id;
@@ -1068,12 +1121,18 @@ final class ReceiptPackagePatch {
   final int? pieces;
   final String? comments;
   final String? warehouseComments;
+
+  /// Nota del cliente sobre su envío.
+  final String? clientComments;
   final String? customerId;
   final String? shipperId;
   final String? customerShippingAddressId;
   final String? shipperShippingAddressId;
   final List<PackagePiece>? packagePieces;
   final List<PackageFile>? warehouseFileUrl;
+
+  /// Documentos subidos por el cliente.
+  final List<PackageFile>? clientFilesUrl;
 
   Map<String, Object?> toJson() => compact({
         'id': id,
@@ -1088,6 +1147,7 @@ final class ReceiptPackagePatch {
         if (pieces != null) 'pieces': pieces,
         if (comments != null) 'comments': comments,
         if (warehouseComments != null) 'warehouseComments': warehouseComments,
+        if (clientComments != null) 'clientComments': clientComments,
         if (customerId != null) 'customerId': customerId,
         if (shipperId != null) 'shipperId': shipperId,
         if (customerShippingAddressId != null)
@@ -1100,6 +1160,8 @@ final class ReceiptPackagePatch {
           'warehouseFileUrl': [
             for (final file in warehouseFileUrl!) file.toJson()
           ],
+        if (clientFilesUrl != null)
+          'clientFilesUrl': [for (final file in clientFilesUrl!) file.toJson()],
       });
 }
 
@@ -1124,6 +1186,7 @@ final class ReceiptCreate {
     this.volumetricDivisor,
     this.comments,
     this.warehouseComments,
+    this.clientComments,
   });
 
   final String registrationDate;
@@ -1141,6 +1204,9 @@ final class ReceiptCreate {
   final double? volumetricDivisor;
   final String? comments;
   final String? warehouseComments;
+
+  /// Nota del cliente. Se aplica a las piezas que no traen la suya.
+  final String? clientComments;
   final List<ReceiptPackageLine> packages;
 
   Map<String, Object?> toJson() => compact({
@@ -1162,6 +1228,7 @@ final class ReceiptCreate {
         if (volumetricDivisor != null) 'volumetricDivisor': volumetricDivisor,
         if (comments != null) 'comments': comments,
         if (warehouseComments != null) 'warehouseComments': warehouseComments,
+        if (clientComments != null) 'clientComments': clientComments,
         'packages': [for (final line in packages) line.toJson()],
       });
 }
@@ -1185,6 +1252,7 @@ final class ReceiptUpdate {
     this.volumetricDivisor,
     this.comments,
     this.warehouseComments,
+    this.clientComments,
     this.packages,
   });
 
@@ -1202,6 +1270,9 @@ final class ReceiptUpdate {
   final double? volumetricDivisor;
   final String? comments;
   final String? warehouseComments;
+
+  /// Nota del cliente. Se aplica a las piezas que no traen la suya.
+  final String? clientComments;
   final List<ReceiptPackagePatch>? packages;
 
   Map<String, Object?> toJson() => compact({
@@ -1221,6 +1292,7 @@ final class ReceiptUpdate {
         if (volumetricDivisor != null) 'volumetricDivisor': volumetricDivisor,
         if (comments != null) 'comments': comments,
         if (warehouseComments != null) 'warehouseComments': warehouseComments,
+        if (clientComments != null) 'clientComments': clientComments,
         if (packages != null)
           'packages': [for (final line in packages!) line.toJson()],
       });
